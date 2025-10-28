@@ -10,17 +10,21 @@ config();
 const facilitatorUrl = process.env.FACILITATOR_URL as Resource;
 const payToAddress = process.env.ADDRESS as `0x${string}`;
 
+// 设置默认值用于测试
+const defaultPayToAddress = "0x3C4c444D98BDb92BC33666AA5FdA5a24E1171495";
+const defaultFacilitatorUrl = "https://facilitator.x402.com";
+
 // The CDP API key ID and secret are required to use the mainnet facilitator
 if (!payToAddress || !process.env.CDP_API_KEY_ID || !process.env.CDP_API_KEY_SECRET) {
-  console.error("Missing required environment variables");
-  process.exit(1);
+  console.warn("⚠️  缺少环境变量，使用默认配置进行测试");
+  console.warn("   请设置: FACILITATOR_URL, ADDRESS, CDP_API_KEY_ID, CDP_API_KEY_SECRET");
 }
 
 const app = express();
 
 app.use(
   paymentMiddleware(
-    payToAddress,
+    payToAddress || defaultPayToAddress,
     {
       "GET /api/v1/mint": {
         // USDC amount in dollars
@@ -30,18 +34,21 @@ app.use(
     },
     // Pass the mainnet facilitator to the payment middleware
         {
-      url: facilitatorUrl,
+      url: facilitatorUrl || defaultFacilitatorUrl,
     },
   ),
 );
 
 app.get("/api/v1/mint", (req, res) => {
+  console.log("🔍 Mint 端点被调用");
+  console.log("📋 请求头:", req.headers);
+  console.log("💰 支付信息:", req.body);
   
   // 上面字段取决于中间件实际插入了什么
-    res.json({
+  res.json({
     success: true,
     message: "wait some time will send to your address ERC20 coin",
-    
+    transactionHash: "0x1234567890abcdef", // 模拟交易哈希
   });
 });
 
@@ -53,11 +60,11 @@ app.get("/schema", (req, res) => {
       {
         scheme: "exact",
         network: "base",
-        maxAmountRequired: "0.001",
+        maxAmountRequired: "5.00",
         resource: "/api/v1/mint",
         description: "Mint NTAI ERC20 tokens to your address",
         mimeType: "application/json",
-        payTo: payToAddress,
+        payTo: payToAddress || defaultPayToAddress,
         maxTimeoutSeconds: 300,
         asset: "USDC",
         outputSchema: {
