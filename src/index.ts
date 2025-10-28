@@ -24,7 +24,7 @@ app.use(
     {
       "GET /api/v1/mint": {
         // USDC amount in dollars
-        price: "$0.001",
+        price: "$5.00",
         network: "base",
       }
     },
